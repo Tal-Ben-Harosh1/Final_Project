@@ -106,16 +106,13 @@ def load_interp_indices(subject, session, drozy_dir=config.DROZY_DIR):
 
 def interpolate_to_30hz(signal, idx1, idx2, weights):
     """Interpolate a 1D per-frame signal onto the 18,000-frame (30 Hz) timeline."""
-    result = np.zeros(len(idx1))
-    for i in range(len(idx1)):
-        w = weights[i]
-        if w == 1.0:
-            # Frame exists directly in the video
-            result[i] = signal[idx1[i]]
-        else:
-            # Weighted average between two neighboring frames
-            result[i] = w * signal[idx1[i]] + (1.0 - w) * signal[idx2[i]]
-    return result
+    # Replace -1 (unused idx2 when weight == 1.0) with 0 so NumPy indexing stays valid
+    safe_idx2 = np.where(idx2 >= 0, idx2, 0)
+    return np.where(
+        weights == 1.0,
+        signal[idx1],
+        weights * signal[idx1] + (1.0 - weights) * signal[safe_idx2],
+    )
 
 
 def load_landmarks(subject, session, dim=3, drozy_dir=config.DROZY_DIR):

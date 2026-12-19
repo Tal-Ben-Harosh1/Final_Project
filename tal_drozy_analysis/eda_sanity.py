@@ -15,12 +15,12 @@ def compute_post_1min_mean_rt(stim_times, rts):
 
     This is the exact target defined in Massoz et al. (2016), Section 5.5.
     """
-    mean_rts = []
-    for t in stim_times:
-        # Take all stimuli between t and t + 60 seconds
-        in_window = (stim_times >= t) & (stim_times <= t + config.POST_STIMULUS_WINDOW_S)
-        mean_rts.append(np.mean(rts[in_window]))
-    return np.array(mean_rts)
+    # Matrix of time gaps: diff[i, j] = stim_times[j] - stim_times[i]
+    diff = stim_times[np.newaxis, :] - stim_times[:, np.newaxis]
+    in_window = (diff >= 0) & (diff <= config.POST_STIMULUS_WINDOW_S)
+
+    # Sum RTs inside each 60-second window and divide by how many stimuli fell inside
+    return (in_window @ rts) / in_window.sum(axis=1)
 
 
 def find_edf_pvt_times(pvt_signal, sfreq, flip_sign=False):
@@ -28,13 +28,12 @@ def find_edf_pvt_times(pvt_signal, sfreq, flip_sign=False):
     signal = -pvt_signal if flip_sign else pvt_signal
 
     # Set threshold near the top of the square wave
-    low = np.percentile(signal, 1)
-    high = np.percentile(signal, 99)
+    low, high = np.percentile(signal, [1, 99])
     threshold = low + 0.75 * (high - low)
 
-    # Find points where signal crosses from below threshold to above threshold
-    is_high = signal > threshold
-    crossings = np.where((is_high[1:] == True) & (is_high[:-1] == False))[0] + 1
+    # Rising edges: where signal jumps from 0 (below) to 1 (above threshold)
+    is_high = (signal > threshold).astype(int)
+    crossings = np.flatnonzero(np.diff(is_high) == 1) + 1
 
     # Keep only pulses separated by at least 1.5 seconds (PVT gap is 2-10 s)
     onset_times = []
@@ -57,9 +56,10 @@ def check_sync_error_ms(csv_times, edf_pvt_signal, sfreq):
         if len(edf_times) == 0:
             continue
 
-        # For each CSV stimulus, find distance to the closest EDF pulse
-        errors = [np.min(np.abs(edf_times - t)) for t in csv_times]
-        median_ms = np.median(errors) * 1000.0
+        # Distance from each CSV stimulus (rows) to each EDF pulse (cols)
+        dist_matrix = np.abs(csv_times[:, np.newaxis] - edf_times[np.newaxis, :])
+        nearest_errors = np.min(dist_matrix, axis=1)
+        median_ms = np.median(nearest_errors) * 1000.0
 
         if median_ms < best_error_ms:
             best_error_ms = median_ms
