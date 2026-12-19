@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Raw datasets (do not commit - large files & license restrictions)
+DROZY/
+
+# Processed data and generated outputs
+data/processed/
+outputs/
+
