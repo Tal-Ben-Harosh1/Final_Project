@@ -1,15 +1,14 @@
 # Final_Project
-פרויקט סיום של קורס עיבוד נתונים בפייתון. נושא - איך לשפר עוררות בזמן נהיגה.
 
-# Dataset & Scientific Source
-## מאגר הנתונים (DROZY)
-* מאגר הנתונים הגולמי (`DROZY/`) **אינו מועלה ל-GitHub** (בשל גודלו ובשל תנאי הרישיון של DROZY האוסרים הפצה מחדש).
-* כל חברת צוות מורידה את המאגר בנפרד מאתר האוניברסיטה של ליאז' (ULg ORBi) וממקמת אותו בתיקייה `DROZY/` בשורש הפרויקט.
-* התיקייה `DROZY/` נשמרת כ-**Read-Only** — הקוד קורא ממנה בלבד וכותב פלטים/פיצ'רים מעובדים לתיקיות נפרדות (`data/processed/`, `outputs/`).
+Final project for the *Python for Data Processing in Neuroscience* course: detecting driver drowsiness and improving alertness while driving.
 
-### ציטוט חובה (לפי רישיון DROZY)
+## Dataset (DROZY)
+* The raw dataset (`DROZY/`) is **not uploaded to GitHub** due to its size (~3.23 GB) and the DROZY License Agreement (which prohibits redistribution).
+* Each team member downloads the dataset separately from the University of Liège repository (ULg ORBi) and places it under `DROZY/` at the repository root.
+* The `DROZY/` folder is kept **Read-Only** — all code treats it strictly as read-only input and writes processed data and outputs to separate gitignored directories (`data/processed/`, `outputs/`).
+
+### Required Citation (DROZY License Agreement, Section 8)
 > Massoz, Q., Langohr, T., François, C., & Verly, J. G. (2016). *The ULg Multimodality Drowsiness Database (called DROZY) and Examples of Use*. Proceedings of the 2016 IEEE Winter Conference on Applications of Computer Vision (WACV 2016), Lake Placid, NY, March 7–10, 2016.
-
 ## "A dataset on the physiological state and behavior of drivers in conditionally automated driving"
 השתמשנו במאמר זה על מנת לבסס את השימוש שלנו במדידת סטיות מהכביש והקשר שלהן לעייפות
 This module uses data from the **AdVitam** driving simulator dataset, published as an open-access resource (CC BY 4.0) on Zenodo:
