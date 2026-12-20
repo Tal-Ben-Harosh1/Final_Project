@@ -16,12 +16,12 @@ def get_available_sessions(drozy_dir=config.DROZY_DIR):
     Checking exact filenames (like '1-1.csv') automatically skips junk files
     such as '._2-3.csv' and finds the 6 missing sessions.
     """
-    available = []
-    missing = []
+    available_sessions = []
+    missing_sessions = []
 
-    for sub in range(1, config.NUM_SUBJECTS + 1):
-        for ses in range(1, config.NUM_SESSIONS + 1):
-            name = f"{sub}-{ses}"
+    for subj in range(1, config.NUM_SUBJECTS + 1):
+        for sess in range(1, config.NUM_SESSIONS + 1):
+            name = f"{subj}-{sess}"
             required_files = [
                 drozy_dir / "pvt-rt" / f"{name}.csv",
                 drozy_dir / "psg" / f"{name}.edf",
@@ -30,11 +30,11 @@ def get_available_sessions(drozy_dir=config.DROZY_DIR):
                 drozy_dir / "annotations-auto" / f"{name}-s3.txt",
             ]
             if all(file.exists() for file in required_files):
-                available.append((sub, ses))
+                available_sessions.append((subj, sess))
             else:
-                missing.append((sub, ses))
+                missing_sessions.append((subj, sess))
 
-    return available, missing
+    return available_sessions, missing_sessions
 
 
 def load_kss(drozy_dir=config.DROZY_DIR):
@@ -44,47 +44,47 @@ def load_kss(drozy_dir=config.DROZY_DIR):
     """
     scores = np.loadtxt(drozy_dir / "KSS.txt")
     rows = []
-    for sub in range(1, config.NUM_SUBJECTS + 1):
-        for ses in range(1, config.NUM_SESSIONS + 1):
-            value = scores[sub - 1, ses - 1]
+    for subj in range(1, config.NUM_SUBJECTS + 1):
+        for sess in range(1, config.NUM_SESSIONS + 1):
+            value = scores[subj - 1, sess - 1]
             rows.append({
-                "subject": sub,
-                "session": ses,
+                "subject": subj,
+                "session": sess,
                 "kss": np.nan if value == 0 else int(value),
             })
     return pd.DataFrame(rows)
 
 
 def load_pvt(subject, session, drozy_dir=config.DROZY_DIR):
-    """Load PVT stimulus times and reaction times (RT in ms) for one session."""
-    path = drozy_dir / "pvt-rt" / f"{subject}-{session}.csv"
-    with open(path, "r", encoding="utf-8") as f:
-        lines = [line.strip() for line in f if line.strip()]
+    """Load PVT stimulus times and reaction times (in ms) for one session."""
+    file_path = drozy_dir / "pvt-rt" / f"{subject}-{session}.csv"
+    with open(file_path, "r", encoding="utf-8") as file:
+        lines = [line.strip() for line in file if line.strip()]
 
     # First line is the start time of the 10-minute test
-    start_time = datetime.strptime(lines[0], TIME_FORMAT)
+    test_start_time = datetime.strptime(lines[0], TIME_FORMAT)
 
-    rows = []
+    stimuli_rows = []
     for line in lines[1:]:
-        stim_str, resp_str = line.split(";")
-        stim_time = datetime.strptime(stim_str, TIME_FORMAT)
-        resp_time = datetime.strptime(resp_str, TIME_FORMAT)
+        stimulus_str, response_str = line.split(";")
+        stimulus_time = datetime.strptime(stimulus_str, TIME_FORMAT)
+        response_time = datetime.strptime(response_str, TIME_FORMAT)
 
-        stim_sec = (stim_time - start_time).total_seconds()
-        rt_ms = (resp_time - stim_time).total_seconds() * 1000.0
+        stimulus_time_sec = (stimulus_time - test_start_time).total_seconds()
+        reaction_time_ms = (response_time - stimulus_time).total_seconds() * 1000.0
 
-        rows.append({
-            "stim_elapsed_s": stim_sec,
-            "rt_ms": rt_ms,
-            "is_false_start": rt_ms < config.FALSE_START_MS,
-            "is_lapse": rt_ms >= config.LAPSE_THRESHOLD_MS,
+        stimuli_rows.append({
+            "stimulus_time_s": stimulus_time_sec,
+            "reaction_time_ms": reaction_time_ms,
+            "is_false_start": reaction_time_ms < config.FALSE_START_MS,
+            "is_lapse": reaction_time_ms >= config.LAPSE_THRESHOLD_MS,
         })
 
-    return pd.DataFrame(rows)
+    return pd.DataFrame(stimuli_rows)
 
 
 def load_timestamps(subject, session, drozy_dir=config.DROZY_DIR):
-    """Load camera frame timestamps (elapsed time in seconds)."""
+    """Load camera frame timestamps (elapsed time in seconds) from a single session."""
     path = drozy_dir / "timestamps" / f"{subject}-{session}.txt"
     data = np.loadtxt(path)
     # Column 7 (last column) is elapsed time in milliseconds
@@ -105,7 +105,9 @@ def load_interp_indices(subject, session, drozy_dir=config.DROZY_DIR):
 
 
 def interpolate_to_30hz(signal, idx1, idx2, weights):
-    """Interpolate a 1D per-frame signal onto the 18,000-frame (30 Hz) timeline."""
+    """Interpolate a 1D per-frame signal onto the 18,000-frame (30 Hz) timeline.
+    Based on the MATLAB code in 'interpIndices.m', which uses linear interpolation
+    between the two nearest frames (idx1 and idx2) with a weight for idx1. (given by the DROZY team)."""
     # Replace -1 (unused idx2 when weight == 1.0) with 0 so NumPy indexing stays valid
     safe_idx2 = np.where(idx2 >= 0, idx2, 0)
     return np.where(

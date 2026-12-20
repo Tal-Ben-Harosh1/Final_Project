@@ -80,8 +80,8 @@ def run_eda():
     for sub, ses in sessions:
         # 1. Load PVT reaction times and compute 1-minute post-stimulus target
         pvt_df = data_loader.load_pvt(sub, ses)
-        stim_times = pvt_df["stim_elapsed_s"].to_numpy()
-        rts = pvt_df["rt_ms"].to_numpy()
+        stim_times = pvt_df["stimulus_time_s"].to_numpy()
+        rts = pvt_df["reaction_time_ms"].to_numpy()
         post_mean_rt = compute_post_1min_mean_rt(stim_times, rts)
 
         # Count examples eligible for the paper's 60s pre-stimulus window
