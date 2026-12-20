@@ -120,7 +120,8 @@ def interpolate_to_30hz(signal, idx1, idx2, weights):
 def load_landmarks(subject, session, dim=3, drozy_dir=config.DROZY_DIR):
     """Load 68 facial landmarks per frame as shape (n_frames, 68, dim)."""
     path = drozy_dir / "annotations-auto" / f"{subject}-{session}-s{dim}.txt"
-    data = np.loadtxt(path)
+    # pd.read_csv is much faster than np.loadtxt on large landmark text files
+    data = pd.read_csv(path, sep=r"\s+", header=None, dtype=float).to_numpy()
     return data.reshape(-1, 68, dim)
 
 
