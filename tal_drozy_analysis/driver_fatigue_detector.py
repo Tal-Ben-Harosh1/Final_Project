@@ -34,6 +34,7 @@ and print sample product outputs:
 """
 
 import json
+import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -154,20 +155,20 @@ def extract_eye_metrics_from_window(eye_opening_window, driver_profile, fps=30.0
 
 
 def check_eye_thresholds(eye_metrics):
-    """Check which DROZY data-driven eye thresholds are crossed for one window."""
+    """Return clean names of crossed DROZY thresholds (without echoing raw camera numbers)."""
     triggered = []
     for metric, rule in EYE_THRESHOLDS.items():
         val = float(eye_metrics[metric])
         if rule["direction"] == "high":
             if val >= rule["severe"]:
-                triggered.append(f"{metric} >= {rule['severe']} (severe: {val:.3f})")
+                triggered.append(f"{metric}_severe")
             elif val >= rule["mild"]:
-                triggered.append(f"{metric} >= {rule['mild']} (mild: {val:.3f})")
+                triggered.append(f"{metric}_mild")
         else:
             if val <= rule["severe"]:
-                triggered.append(f"{metric} <= {rule['severe']} (severe: {val:.3f})")
+                triggered.append(f"{metric}_severe")
             elif val <= rule["mild"]:
-                triggered.append(f"{metric} <= {rule['mild']} (mild: {val:.3f})")
+                triggered.append(f"{metric}_mild")
     return triggered
 
 
@@ -245,6 +246,16 @@ class DriverFatigueDetector:
         self.pipeline.fit(X, y)
         self.is_fitted = True
         return self
+
+    def save_model(self, path=None):
+        """Export the trained pipeline to disk so the app can run without DROZY."""
+        if not self.is_fitted:
+            raise RuntimeError("Call detector.fit() before saving the model.")
+        if path is None:
+            path = config.REPO_ROOT / "tal_drozy_analysis" / "models" / "camera_fatigue_model.joblib"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(self.pipeline, path, compress=3)
+        return path
 
     def predict_from_metrics(self, eye_metrics, driver_profile=None):
         """Predict 5-level fatigue from a single snapshot of camera eye metrics.
@@ -438,8 +449,9 @@ def run_stage5_summary():
         compact_df, val_df, plots_dir / "fig1_camera_thresholds_and_detector.png"
     )
 
-    # Fit detector and generate clean camera-input & app-output JSON contract files
+    # Fit detector, export pre-trained model for the standalone app, and save JSON examples
     detector = DriverFatigueDetector().fit(compact_df)
+    model_path = detector.save_model()
     examples_dir = config.REPO_ROOT / "tal_drozy_analysis" / "examples"
     examples_dir.mkdir(parents=True, exist_ok=True)
 
@@ -527,7 +539,7 @@ def run_on_camera_json(input_json_path, output_json_path=None, detector=None):
             "fatigue_level": pred["fatigue_level"],
             "fatigue_score": pred["fatigue_score"],
             "confidence_score": pred["confidence_score"],
-            "triggered_thresholds": pred["triggered_thresholds"],
+            "triggered_rules": pred["triggered_thresholds"],
         })
 
     app_output = {

@@ -1,0 +1,23 @@
+{
+  "description": "Exact JSON contract for the driving app (no camera numbers included — populated live inside the app).",
+  "input_from_camera_inside_app": {
+    "driver_profile": {
+      "baseline_eye_opening_mm": "<float: measured in first 60 s of alert driving, saved per driver>",
+      "baseline_blink_dur_s": "<float: median alert blink duration in first 60 s, saved per driver>"
+    },
+    "camera_metrics": {
+      "percent_closed": "<float 0.0-1.0: fraction of window with eye opening <= 40% of baseline>",
+      "mean_eye_opening_ratio": "<float 0.0-1.0: mean normalized eye opening>",
+      "mean_blink_dur_s": "<float: mean blink duration in seconds>",
+      "mean_closure_dur_s": "<float: mean eyelid closure duration in seconds>",
+      "mean_closed_dur_s": "<float: mean closed-eye duration in seconds>",
+      "n_microsleeps": "<int: count of blinks >= 0.5 s in the window>"
+    }
+  },
+  "output_to_app": {
+    "fatigue_level": "<awake | low_fatigue | medium_fatigue | high_fatigue | sleep>",
+    "fatigue_score": "<float 0.0-1.0>",
+    "confidence_score": "<float 0.0-1.0>",
+    "triggered_rules": "<list[str]: crossed eye-threshold rule names, e.g. ['percent_closed_mild', 'n_microsleeps_severe']>"
+  }
+}
