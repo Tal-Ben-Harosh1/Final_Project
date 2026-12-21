@@ -6,7 +6,7 @@ Preprocessing pipeline (per 512 Hz PSG recording):
 3. Remove eye-blink leakage from EEG using MNE EOGRegression (keeping the A1 reference).
 
 Feature extraction (on 30 s and 60 s windows before each of the 3,064 PVT stimuli):
-- EEG (70 features): 5 channels x (4 relative band powers + 3 fatigue ratios) x 2 windows.
+- EEG (74 features): 5 channels x (4 relative band powers + 3 fatigue ratios) + 2 SMR attention metrics (C3/Cz/C4, 12-15 Hz) x 2 windows.
 - EOG (16 features): 4 blink features (EOG-V) + 4 Slow Eye Movement features (EOG-H) x 2 windows.
 
 Run from the repository root:
@@ -104,7 +104,15 @@ def extract_eeg_window_features(eeg_window_uV, sfreq):
         rel_delta, rel_theta, rel_alpha, rel_beta,
         theta_alpha_ratio, alpha_beta_ratio, theta_alpha_beta_ratio,
     ])
-    return stacked.ravel()
+
+    # SMR (12-15 Hz) attention metrics averaged across central channels (C3, Cz, C4)
+    smr_idx = [config.EEG_CHANNELS.index(ch) for ch in config.SMR_CHANNELS]
+    smr_mask = (freqs >= config.SMR_BAND_HZ[0]) & (freqs <= config.SMR_BAND_HZ[1])
+    smr_power = np.trapezoid(psd[smr_idx][:, smr_mask], freqs[smr_mask], axis=-1)
+    smr_rel_power = float(np.mean(smr_power / total_power[smr_idx]))
+    smr_amp_uV = float(np.mean(np.sqrt(np.maximum(smr_power, 0.0))))
+
+    return np.concatenate([stacked.ravel(), [smr_rel_power, smr_amp_uV]])
 
 
 def detect_eog_blinks(eog_v_uV, sfreq):
@@ -190,17 +198,19 @@ def extract_eog_window_features(eog_h_win_uV, eog_h_sem_win_uV, blinks_df, end_t
 
 
 def get_eeg_feature_names():
-    """Return ordered list of all 70 EEG feature names."""
+    """Return ordered list of all 74 EEG feature names (70 band/ratio + 4 SMR attention)."""
     metrics = [
         "rel_delta", "rel_theta", "rel_alpha", "rel_beta",
         "ratio_theta_alpha", "ratio_alpha_beta", "ratio_theta_alpha_beta",
     ]
-    return [
-        f"w{win}s_eeg_{ch}_{m}"
-        for win in config.PSG_WINDOWS_S
-        for ch in config.EEG_CHANNELS
-        for m in metrics
-    ]
+    names = []
+    for win in config.PSG_WINDOWS_S:
+        for ch in config.EEG_CHANNELS:
+            for m in metrics:
+                names.append(f"w{win}s_eeg_{ch}_{m}")
+        names.append(f"w{win}s_eeg_smr_rel_power")
+        names.append(f"w{win}s_eeg_smr_amp_uV")
+    return names
 
 
 def get_eog_feature_names():
@@ -290,7 +300,7 @@ if __name__ == "__main__":
     feat_cols = get_eeg_feature_names() + get_eog_feature_names()
     print(f"Built EEG+EOG dataset: shape={df.shape}")
     print(f"EEG features: {len(get_eeg_feature_names())} | EOG features: {len(get_eog_feature_names())}")
-    print(f"Any NaN in 86 features: {df[feat_cols].isna().any().any()}")
+    print(f"Any NaN in {len(feat_cols)} features: {df[feat_cols].isna().any().any()}")
 
     # Physiological sanity check: do key drowsiness markers rise from PVT 1 -> PVT 3?
     check_cols = [

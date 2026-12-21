@@ -45,6 +45,9 @@ EEG_BANDS_HZ = {
     "alpha": (8.0, 12.0),
     "beta": (12.0, 30.0),
 }
+# Sensorimotor Rhythm (SMR) attention band on central channels (Li et al., 2019)
+SMR_CHANNELS = ["C3", "Cz", "C4"]
+SMR_BAND_HZ = (12.0, 15.0)
 EOG_BLINK_FILTER_HZ = (0.5, 10.0)
 EOG_SEM_BAND_HZ = (0.1, 0.6)
 EOG_TOTAL_BAND_HZ = (0.1, 10.0)

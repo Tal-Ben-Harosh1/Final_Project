@@ -90,7 +90,7 @@ def test_eeg_eog_cache_aligns_exactly_with_ocular_dataset():
     eeg_cols = eeg_eog_features.get_eeg_feature_names()
     eog_cols = eeg_eog_features.get_eog_feature_names()
 
-    assert len(eeg_cols) == 70
+    assert len(eeg_cols) == 74
     assert len(eog_cols) == 16
     assert len(psg_df) == 3064
     assert not psg_df[eeg_cols + eog_cols].isna().any().any()
