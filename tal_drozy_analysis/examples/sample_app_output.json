@@ -1,0 +1,52 @@
+{
+  "driver_id": "driver_001",
+  "fatigue_scale": [
+    "awake",
+    "low_fatigue",
+    "medium_fatigue",
+    "high_fatigue",
+    "sleep"
+  ],
+  "results": [
+    {
+      "window_id": "snapshot_alert",
+      "window_duration_s": 60.0,
+      "fatigue_level": "awake",
+      "fatigue_score": 0.177,
+      "confidence_score": 0.662,
+      "triggered_thresholds": []
+    },
+    {
+      "window_id": "snapshot_medium_fatigue",
+      "window_duration_s": 60.0,
+      "fatigue_level": "medium_fatigue",
+      "fatigue_score": 0.401,
+      "confidence_score": 0.438,
+      "triggered_thresholds": [
+        "percent_closed >= 0.06 (mild: 0.070)",
+        "mean_eye_opening_ratio <= 0.86 (mild: 0.850)",
+        "mean_blink_dur_s >= 0.35 (mild: 0.360)",
+        "blink_dur_ratio >= 1.15 (mild: 1.286)",
+        "mean_closure_dur_s >= 0.11 (mild: 0.115)",
+        "mean_closed_dur_s >= 0.045 (mild: 0.065)",
+        "n_microsleeps >= 3.0 (mild: 3.000)"
+      ]
+    },
+    {
+      "window_id": "snapshot_sleep",
+      "window_duration_s": 60.0,
+      "fatigue_level": "sleep",
+      "fatigue_score": 0.989,
+      "confidence_score": 0.979,
+      "triggered_thresholds": [
+        "percent_closed >= 0.1 (severe: 0.160)",
+        "mean_eye_opening_ratio <= 0.82 (severe: 0.740)",
+        "mean_blink_dur_s >= 0.45 (severe: 0.540)",
+        "blink_dur_ratio >= 1.4 (severe: 1.929)",
+        "mean_closure_dur_s >= 0.125 (severe: 0.145)",
+        "mean_closed_dur_s >= 0.095 (severe: 0.150)",
+        "n_microsleeps >= 6.0 (severe: 11.000)"
+      ]
+    }
+  ]
+}
