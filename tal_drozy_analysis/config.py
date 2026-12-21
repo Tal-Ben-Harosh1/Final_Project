@@ -34,3 +34,19 @@ ALPHA_M = 0.7
 PRE_STIMULUS_WINDOWS_S = [30, 35, 40, 45, 50, 55, 60]
 POST_STIMULUS_WINDOW_S = 60.0
 MICROSLEEP_MIN_S = 0.5
+
+# Stage 3: EEG & EOG signal processing settings (512 Hz PSG)
+PSG_WINDOWS_S = [30, 60]
+EEG_FILTER_HZ = (0.5, 40.0)
+POWERLINE_NOTCH_HZ = 50.0  # European mains frequency (Belgium)
+EEG_BANDS_HZ = {
+    "delta": (0.5, 4.0),
+    "theta": (4.0, 8.0),
+    "alpha": (8.0, 12.0),
+    "beta": (12.0, 30.0),
+}
+EOG_BLINK_FILTER_HZ = (0.5, 10.0)
+EOG_SEM_BAND_HZ = (0.1, 0.6)
+EOG_TOTAL_BAND_HZ = (0.1, 10.0)
+EOG_SLOW_BLINK_MIN_S = 0.35
+EOG_SEM_AMP_THRESH_UV = 25.0
