@@ -9,6 +9,8 @@ Final project for the *Python for Data Processing in Neuroscience* course: detec
 
 ### Required Citation (DROZY License Agreement, Section 8)
 > Massoz, Q., Langohr, T., François, C., & Verly, J. G. (2016). *The ULg Multimodality Drowsiness Database (called DROZY) and Examples of Use*. Proceedings of the 2016 IEEE Winter Conference on Applications of Computer Vision (WACV 2016), Lake Placid, NY, March 7–10, 2016.
+
+
 ## "A dataset on the physiological state and behavior of drivers in conditionally automated driving"
 השתמשנו במאמר זה על מנת לבסס את השימוש שלנו במדידת סטיות מהכביש והקשר שלהן לעייפות
 This module uses data from the **AdVitam** driving simulator dataset, published as an open-access resource (CC BY 4.0) on Zenodo:

@@ -229,3 +229,8 @@ DROZY/
 data/processed/
 outputs/
 
+# tired driving data
+yaara_tired_driving_analysis/Exp4.zip
+yaara_tired_driving_analysis/Exp4/
+yaara_tired_driving_analysis/Exp4_drivers_physiology&behavior/
+
