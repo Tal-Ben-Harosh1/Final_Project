@@ -49,7 +49,7 @@ OUTPUT_DIR = config.OUTPUTS_DIR / "stage5_detector"
 
 # 7 compact camera-only metrics (6 raw window metrics + 1 personal blink ratio)
 COMPACT_EYE_FEATURES = [
-    "perclos",
+    "percent_closed",
     "mean_eye_opening_ratio",
     "mean_blink_dur_s",
     "blink_dur_ratio",
@@ -61,7 +61,7 @@ COMPACT_EYE_FEATURES = [
 # Data-driven eye thresholds derived from DROZY (3,064 windows: Alert / Mild / Severe medians)
 # Direction "high" means larger values indicate more fatigue; "low" means smaller values do.
 EYE_THRESHOLDS = {
-    "perclos": {"mild": 0.06, "severe": 0.10, "direction": "high", "unit": "fraction (s <= 0.4)"},
+    "percent_closed": {"mild": 0.06, "severe": 0.10, "direction": "high", "unit": "fraction (s <= 0.4)"},
     "mean_eye_opening_ratio": {"mild": 0.86, "severe": 0.82, "direction": "low", "unit": "ratio (0-1)"},
     "mean_blink_dur_s": {"mild": 0.35, "severe": 0.45, "direction": "high", "unit": "s"},
     "blink_dur_ratio": {"mild": 1.15, "severe": 1.40, "direction": "high", "unit": "x personal baseline"},
@@ -128,7 +128,7 @@ def extract_eye_metrics_from_window(eye_opening_window, driver_profile, fps=30.0
     s_win = np.clip(signal / base_open, 0.0, 1.2)
     blinks_df = ocular_features.detect_blinks(s_win, fps=fps)
 
-    perclos = float(np.mean(s_win <= 0.4))
+    percent_closed = float(np.mean(s_win <= 0.4))
     mean_open_ratio = float(np.mean(np.clip(s_win, 0.0, 1.0)))
 
     if len(blinks_df) > 0:
@@ -143,7 +143,7 @@ def extract_eye_metrics_from_window(eye_opening_window, driver_profile, fps=30.0
         n_microsleeps = 0
 
     return {
-        "perclos": round(perclos, 4),
+        "percent_closed": round(percent_closed, 4),
         "mean_eye_opening_ratio": round(mean_open_ratio, 4),
         "mean_blink_dur_s": round(mean_blink_dur, 4),
         "blink_dur_ratio": round(mean_blink_dur / max(base_blink, 1e-6), 4),
@@ -210,7 +210,7 @@ def build_compact_camera_dataset():
         "post_1min_mean_rt_ms": oc_df["post_1min_mean_rt_ms"],
         "label_binary": oc_df["label"],
         "fatigue_level_3class": multimodal_models.assign_3class_fatigue(oc_df["post_1min_mean_rt_ms"]),
-        "perclos": (
+        "percent_closed": (
             oc_df["w60s_hist_bin_0"] + oc_df["w60s_hist_bin_1"]
             + oc_df["w60s_hist_bin_2"] + oc_df["w60s_hist_bin_3"]
         ),
@@ -252,7 +252,7 @@ class DriverFatigueDetector:
         Parameters
         ----------
         eye_metrics : dict
-            Must contain: ``perclos``, ``mean_eye_opening_ratio``, ``mean_blink_dur_s``,
+            Must contain: ``percent_closed``, ``mean_eye_opening_ratio``, ``mean_blink_dur_s``,
             ``mean_closure_dur_s``, ``mean_closed_dur_s``, ``n_microsleeps``
             (and optionally ``blink_dur_ratio``; computed from ``driver_profile`` if omitted).
         driver_profile : dict, optional
@@ -438,43 +438,106 @@ def run_stage5_summary():
         compact_df, val_df, plots_dir / "fig1_camera_thresholds_and_detector.png"
     )
 
-    # Fit detector and run 3 clean frozen-in-time product examples (Awake / Medium / Sleep)
+    # Fit detector and generate clean camera-input & app-output JSON contract files
     detector = DriverFatigueDetector().fit(compact_df)
-    driver_profile = {"baseline_eye_opening": 9.8, "baseline_blink_dur_s": 0.28, "calibration_window_s": 60.0}
+    examples_dir = config.REPO_ROOT / "tal_drozy_analysis" / "examples"
+    examples_dir.mkdir(parents=True, exist_ok=True)
 
-    demo_cases = [
-        ("Alert Driver Snapshot", {
-            "perclos": 0.02, "mean_eye_opening_ratio": 0.92, "mean_blink_dur_s": 0.27,
-            "mean_closure_dur_s": 0.095, "mean_closed_dur_s": 0.02, "n_microsleeps": 0,
-        }),
-        ("Mild/Medium Fatigue Snapshot", {
-            "perclos": 0.07, "mean_eye_opening_ratio": 0.85, "mean_blink_dur_s": 0.36,
-            "mean_closure_dur_s": 0.115, "mean_closed_dur_s": 0.065, "n_microsleeps": 3,
-        }),
-        ("Severe / Near-Sleep Snapshot", {
-            "perclos": 0.16, "mean_eye_opening_ratio": 0.74, "mean_blink_dur_s": 0.54,
-            "mean_closure_dur_s": 0.145, "mean_closed_dur_s": 0.15, "n_microsleeps": 11,
-        }),
-    ]
+    camera_input_payload = {
+        "driver_id": "driver_001",
+        "driver_profile": {
+            "baseline_eye_opening_mm": 9.8,
+            "baseline_blink_dur_s": 0.28,
+            "calibration_window_s": 60.0,
+            "note": "Measured during the first 60 s of alert driving and saved for future trips.",
+        },
+        "windows": [
+            {
+                "window_id": "snapshot_alert",
+                "window_duration_s": 60.0,
+                "eye_metrics": {
+                    "percent_closed": 0.02,
+                    "mean_eye_opening_ratio": 0.92,
+                    "mean_blink_dur_s": 0.27,
+                    "mean_closure_dur_s": 0.095,
+                    "mean_closed_dur_s": 0.02,
+                    "n_microsleeps": 0,
+                },
+            },
+            {
+                "window_id": "snapshot_medium_fatigue",
+                "window_duration_s": 60.0,
+                "eye_metrics": {
+                    "percent_closed": 0.07,
+                    "mean_eye_opening_ratio": 0.85,
+                    "mean_blink_dur_s": 0.36,
+                    "mean_closure_dur_s": 0.115,
+                    "mean_closed_dur_s": 0.065,
+                    "n_microsleeps": 3,
+                },
+            },
+            {
+                "window_id": "snapshot_sleep",
+                "window_duration_s": 60.0,
+                "eye_metrics": {
+                    "percent_closed": 0.16,
+                    "mean_eye_opening_ratio": 0.74,
+                    "mean_blink_dur_s": 0.54,
+                    "mean_closure_dur_s": 0.145,
+                    "mean_closed_dur_s": 0.15,
+                    "n_microsleeps": 11,
+                },
+            },
+        ],
+    }
 
-    demo_outputs = [
-        {"scenario": label, "driver_profile": driver_profile,
-         "prediction": detector.predict_from_metrics(metrics, driver_profile=driver_profile)}
-        for label, metrics in demo_cases
-    ]
+    camera_json_path = examples_dir / "sample_camera_input.json"
+    app_json_path = examples_dir / "sample_app_output.json"
+    camera_json_path.write_text(json.dumps(camera_input_payload, indent=2), encoding="utf-8")
+
+    app_output_payload = run_on_camera_json(camera_json_path, app_json_path, detector=detector)
     (OUTPUT_DIR / "sample_product_outputs.json").write_text(
-        json.dumps(demo_outputs, indent=2), encoding="utf-8"
+        json.dumps(app_output_payload, indent=2), encoding="utf-8"
     )
 
     print("=== Stage 5: Compact Camera-Only Detector Validation (14-Subject LOSO CV) ===")
     print(val_df.to_string(index=False))
     print("\n=== Data-Driven Camera Eye Thresholds (Derived from DROZY) ===")
     print(pd.DataFrame(thresh_rows).to_string(index=False))
-    print("\n=== Sample Product Outputs (5-Level Li et al. Fatigue Scale) ===")
-    print(json.dumps(demo_outputs, indent=2))
-    print(f"\nSaved plot to: {plots_dir / 'fig1_camera_thresholds_and_detector.png'}")
+    print(f"\nSaved camera input example to: {camera_json_path}")
+    print(f"Saved app output example to:   {app_json_path}")
+    print(f"Saved plot to:                 {plots_dir / 'fig1_camera_thresholds_and_detector.png'}")
 
-    return val_df, demo_outputs
+    return val_df, app_output_payload
+
+
+def run_on_camera_json(input_json_path, output_json_path=None, detector=None):
+    """Read camera JSON input, predict 5-level fatigue for each window, and write app JSON."""
+    payload = json.loads(config.Path(input_json_path).read_text(encoding="utf-8"))
+    if detector is None:
+        detector = DriverFatigueDetector().fit()
+
+    profile = payload.get("driver_profile", {})
+    predictions = []
+    for win in payload["windows"]:
+        pred = detector.predict_from_metrics(win["eye_metrics"], driver_profile=profile)
+        predictions.append({
+            "window_id": win["window_id"],
+            "window_duration_s": win["window_duration_s"],
+            "fatigue_level": pred["fatigue_level"],
+            "fatigue_score": pred["fatigue_score"],
+            "confidence_score": pred["confidence_score"],
+            "triggered_thresholds": pred["triggered_thresholds"],
+        })
+
+    app_output = {
+        "driver_id": payload.get("driver_id", "unknown"),
+        "fatigue_scale": FATIGUE_5LEVEL_NAMES,
+        "results": predictions,
+    }
+    if output_json_path is not None:
+        config.Path(output_json_path).write_text(json.dumps(app_output, indent=2), encoding="utf-8")
+    return app_output
 
 
 if __name__ == "__main__":

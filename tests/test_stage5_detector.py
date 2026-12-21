@@ -33,14 +33,14 @@ def test_detector_separates_alert_vs_severe_snapshots_on_5level_scale():
 
     alert_out = detector.predict_from_metrics(
         {
-            "perclos": 0.01, "mean_eye_opening_ratio": 0.93, "mean_blink_dur_s": 0.27,
+            "percent_closed": 0.01, "mean_eye_opening_ratio": 0.93, "mean_blink_dur_s": 0.27,
             "mean_closure_dur_s": 0.095, "mean_closed_dur_s": 0.02, "n_microsleeps": 0,
         },
         driver_profile=profile,
     )
     severe_out = detector.predict_from_metrics(
         {
-            "perclos": 0.18, "mean_eye_opening_ratio": 0.72, "mean_blink_dur_s": 0.56,
+            "percent_closed": 0.18, "mean_eye_opening_ratio": 0.72, "mean_blink_dur_s": 0.56,
             "mean_closure_dur_s": 0.15, "mean_closed_dur_s": 0.16, "n_microsleeps": 12,
         },
         driver_profile=profile,
@@ -64,3 +64,14 @@ def test_end_to_end_predict_from_raw_series():
     assert out["fatigue_level"] in det.FATIGUE_5LEVEL_NAMES
     assert 0.0 <= out["fatigue_score"] <= 1.0
     assert 0.0 <= out["confidence_score"] <= 1.0
+
+
+def test_camera_input_and_app_output_json_contract():
+    """Verify example camera JSON runs cleanly through run_on_camera_json."""
+    examples_dir = det.config.REPO_ROOT / "tal_drozy_analysis" / "examples"
+    in_path = examples_dir / "sample_camera_input.json"
+    out = det.run_on_camera_json(in_path)
+    assert out["driver_id"] == "driver_001"
+    assert len(out["results"]) == 3
+    assert out["results"][0]["fatigue_level"] == "awake"
+    assert out["results"][2]["fatigue_level"] == "sleep"
