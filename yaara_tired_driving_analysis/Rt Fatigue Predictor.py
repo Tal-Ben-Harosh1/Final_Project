@@ -1,7 +1,8 @@
 """
 Standalone Driving Reaction-Time Fatigue Predictor (AdVitam Exp4)
 
-Calibrated on RT_median_Country from the AdVitam Exp4 dataset (Meteier et al., 2023).
+Calibrated on RT_median_Overall from the AdVitam Exp4 dataset (Meteier et al., 2023),
+including all available City and Country PVT probes (skipna=True).
 Zero external dependencies (Python standard library only). No CSV files required.
 
 Quick usage:
@@ -16,22 +17,22 @@ from __future__ import annotations
 import math
 
 # Verified calibration constants exported from the Exp4 analysis notebook
-BEST_FEATURE = "RT_median_Country"
-MODEL_AUC = 0.624
-MODEL_P_VALUE = 0.0461
+BEST_FEATURE = "RT_median_Overall"
+MODEL_AUC = 0.639
+MODEL_P_VALUE = 0.0294
 
 # Group summary statistics (seconds) for the Driver Simulation Module
 SIMULATION_PARAMS = {
-    "alert": {"label": 0, "median_s": 1.341, "mean_s": 1.300, "std_s": 0.327},
-    "drowsy": {"label": 1, "median_s": 1.467, "mean_s": 1.414, "std_s": 0.323},
+    "alert": {"label": 0, "median_s": 1.399, "mean_s": 1.337, "std_s": 0.289},
+    "drowsy": {"label": 1, "median_s": 1.516, "mean_s": 1.461, "std_s": 0.349},
 }
 
 # Verified empirical 5-level quintile cutoffs (20%, 40%, 60%, 80%) in seconds
-LEVEL_CUTOFFS = (1.071, 1.356, 1.440, 1.620)
+LEVEL_CUTOFFS = (1.099, 1.369, 1.507, 1.664)
 
 # Outer tail anchors used only for smooth linear scaling within Level 1 and Level 5
 _LOWER_ANCHOR_S = 0.500  # approximate fast-response floor in simulator PVT
-_UPPER_ANCHOR_S = 2.100  # ~2 SD above drowsy mean (1.414 + 2 * 0.323 ≈ 2.06)
+_UPPER_ANCHOR_S = 2.160  # ~2 SD above drowsy mean (1.461 + 2 * 0.349 ≈ 2.159)
 
 LEVEL_LABELS = {
     1: "Very Alert",
@@ -148,6 +149,6 @@ if __name__ == "__main__":
     print("=== SIMULATION PARAMS ===")
     print(get_simulation_params())
     print("\n=== SMOKE TEST ===")
-    for sample_rt in (0.95, 1.15, 1.40, 1.46, 1.85):
+    for sample_rt in (0.95, 1.15, 1.46, 1.58, 1.85):
         print(f"\nInput RT = {sample_rt}s ->")
         print(predict_rt_fatigue(sample_rt))
