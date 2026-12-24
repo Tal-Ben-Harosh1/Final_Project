@@ -1,0 +1,101 @@
+{
+  "driver_id": "driver_001",
+  "drive_minute": 125.0,
+  "resolution": "period",
+  "recommendations": [
+    {
+      "window_id": "snapshot_alert",
+      "fatigue_level": "awake",
+      "fatigue_score": 0.177,
+      "confidence_score": 0.662,
+      "triggered_rules": [],
+      "action": "play_music",
+      "condition": "medium",
+      "bpm": 92,
+      "priority": "balanced",
+      "reason": "The driver is alert enough to prioritise sustained attention. At minute 125 the 'medium' tempo has the best combined fatigue and attention rank among the music tempos in the paper.",
+      "notes": [],
+      "low_confidence": false,
+      "expected_effect": {
+        "R": {
+          "no_music": 1.28,
+          "with_music": 1.25,
+          "change": -0.03,
+          "level_no_music": "middle fatigue",
+          "level_with_music": "middle fatigue"
+        },
+        "SMR": {
+          "no_music": 9.47,
+          "with_music": 11.05,
+          "change": 1.58,
+          "level_no_music": "inattention",
+          "level_with_music": "low attention"
+        }
+      }
+    },
+    {
+      "window_id": "snapshot_medium_fatigue",
+      "fatigue_level": "medium_fatigue",
+      "fatigue_score": 0.401,
+      "confidence_score": 0.438,
+      "triggered_rules": [
+        "percent_closed_mild",
+        "mean_eye_opening_ratio_mild",
+        "mean_blink_dur_s_mild",
+        "blink_dur_ratio_mild",
+        "mean_closure_dur_s_mild",
+        "mean_closed_dur_s_mild",
+        "n_microsleeps_mild"
+      ],
+      "action": "play_music",
+      "condition": "fast",
+      "bpm": 122,
+      "priority": "fatigue",
+      "reason": "The driver is already fatigued, so the goal is to reduce fatigue. At minute 125 the 'fast' tempo gave the lowest fatigue index R in the paper.",
+      "notes": [
+        "Low confidence (0.44): the fatigue estimate is uncertain.",
+        "In the paper the fast tempo had the lowest attention (SMR) of all conditions. Do not rely on it for long without a break."
+      ],
+      "low_confidence": true,
+      "expected_effect": {
+        "R": {
+          "no_music": 1.28,
+          "with_music": 1.19,
+          "change": -0.09,
+          "level_no_music": "middle fatigue",
+          "level_with_music": "low fatigue"
+        },
+        "SMR": {
+          "no_music": 9.47,
+          "with_music": 8.0,
+          "change": -1.47,
+          "level_no_music": "inattention",
+          "level_with_music": "inattention"
+        }
+      }
+    },
+    {
+      "window_id": "snapshot_sleep",
+      "fatigue_level": "sleep",
+      "fatigue_score": 0.989,
+      "confidence_score": 0.979,
+      "triggered_rules": [
+        "percent_closed_severe",
+        "mean_eye_opening_ratio_severe",
+        "mean_blink_dur_s_severe",
+        "blink_dur_ratio_severe",
+        "mean_closure_dur_s_severe",
+        "mean_closed_dur_s_severe",
+        "n_microsleeps_severe"
+      ],
+      "action": "stop_and_rest",
+      "condition": null,
+      "bpm": null,
+      "priority": null,
+      "reason": "The driver appears to be asleep or having micro-sleeps. Music is not an adequate response: stop at the next safe place and rest.",
+      "notes": [],
+      "low_confidence": false,
+      "expected_effect": null
+    }
+  ]
+}

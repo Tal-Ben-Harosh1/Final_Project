@@ -1,0 +1,47 @@
+{
+  "driver_id": "driver_001",
+  "driver_profile": {
+    "baseline_eye_opening_mm": 9.8,
+    "baseline_blink_dur_s": 0.28,
+    "calibration_window_s": 60.0,
+    "note": "Measured during the first 60 s of alert driving and saved for future trips."
+  },
+  "windows": [
+    {
+      "window_id": "snapshot_alert",
+      "window_duration_s": 60.0,
+      "eye_metrics": {
+        "percent_closed": 0.02,
+        "mean_eye_opening_ratio": 0.92,
+        "mean_blink_dur_s": 0.27,
+        "mean_closure_dur_s": 0.095,
+        "mean_closed_dur_s": 0.02,
+        "n_microsleeps": 0
+      }
+    },
+    {
+      "window_id": "snapshot_medium_fatigue",
+      "window_duration_s": 60.0,
+      "eye_metrics": {
+        "percent_closed": 0.07,
+        "mean_eye_opening_ratio": 0.85,
+        "mean_blink_dur_s": 0.36,
+        "mean_closure_dur_s": 0.115,
+        "mean_closed_dur_s": 0.065,
+        "n_microsleeps": 3
+      }
+    },
+    {
+      "window_id": "snapshot_sleep",
+      "window_duration_s": 60.0,
+      "eye_metrics": {
+        "percent_closed": 0.16,
+        "mean_eye_opening_ratio": 0.74,
+        "mean_blink_dur_s": 0.54,
+        "mean_closure_dur_s": 0.145,
+        "mean_closed_dur_s": 0.15,
+        "n_microsleeps": 11
+      }
+    }
+  ]
+}
